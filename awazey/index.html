@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Awazey</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:#0b0c0e;color:#f4f5f6;font:16px/1.5 system-ui,sans-serif}
+main{width:100%;max-width:320px;display:grid;gap:14px}
+h1{margin:0;font-size:32px;letter-spacing:-.02em;line-height:1.1}
+p{margin:0;color:#a6abb3}
+a,button{display:grid;place-items:center;width:100%;height:48px;border:0;border-radius:12px;background:#b6f23d;color:#10130a;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+:focus-visible{outline:2px solid #b6f23d;outline-offset:2px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Awazey</h1>
+  <p>by Pratyush Nath</p>
+  <p id="say" role="status">Opening Awazey…</p>
+  <a id="go" hidden>Open Awazey</a>
+  <button id="again" type="button" hidden>Try again</button>
+</main>
+<script>
+const say = document.getElementById('say'), go = document.getElementById('go'), again = document.getElementById('again');
+const within = (ms, work) => Promise.race([work, new Promise((_, no) => setTimeout(() => no(new Error('slow')), ms))]);
+
+// GitHub's own record is always up to date. The copy beside this page can be some minutes old.
+async function find() {
+  try {
+    const r = await within(8000, fetch('https://api.github.com/repos/pratyushnath-1/pratyushnath-1.github.io/contents/awazey/link.json', {cache: 'no-store', headers: {Accept: 'application/vnd.github.raw+json'}}));
+    if (r.ok) return (await r.json()).link;
+  } catch {}
+  return (await (await within(8000, fetch('link.json?' + Date.now(), {cache: 'no-store'}))).json()).link;
+}
+
+async function open() {
+  say.textContent = 'Opening Awazey…';
+  go.hidden = again.hidden = true;
+  try {
+    const link = await find();
+    if (!/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(link)) throw new Error('closed');
+    await within(12000, fetch(link, {mode: 'no-cors', cache: 'no-store'}));
+    go.href = link;
+    go.hidden = false;
+    location.replace(link);
+  } catch {
+    say.textContent = 'Awazey is closed right now. Try again later, or ask Pratyush to open it.';
+    again.hidden = false;
+  }
+}
+again.onclick = open;
+open();
+</script>
+</body>
+</html>
